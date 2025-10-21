@@ -3,8 +3,6 @@ package com.example.product_service.service;
 import com.example.product_service.model.*;
 import com.example.product_service.model.Order;
 import com.example.product_service.repository.OrderRepository;
-import com.example.product_service.repository.OrderStatusRepository;
-import net.bytebuddy.asm.Advice;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -25,15 +23,6 @@ public class OrderIntegrationTest {
     private TestRestTemplate restTemplate;
     @Autowired
     private OrderRepository orderRepository;
-    @Autowired
-    private OrderStatusRepository orderStatusRepository;
-    private OrderStatus orderStatus;
-
-    @BeforeAll
-    void setup(){
-        orderStatus = new OrderStatus("orderStatus");
-        orderStatusRepository.save(orderStatus);
-    }
 
     @Test
     @DisplayName("Create")
@@ -41,7 +30,7 @@ public class OrderIntegrationTest {
         HttpHeaders headers = new HttpHeaders();
         headers.set("Accept", "application/json");
 
-        Order order=new Order(1,orderStatus,LocalDateTime.now());
+        Order order=new Order(1,OrderStatus.PENDING,LocalDateTime.now());
 
         HttpEntity entity = new HttpEntity(order,headers);
 
@@ -123,7 +112,7 @@ public class OrderIntegrationTest {
         HttpEntity request = new HttpEntity(null,headers);
 
         ResponseEntity<List<Order>> response= restTemplate.exchange(
-                url+"/status/"+orderStatus.getId(),
+                url+"/status/"+OrderStatus.PENDING,
                 HttpMethod.GET,
                 request,
                 new ParameterizedTypeReference<List<Order>>() {}
@@ -179,8 +168,7 @@ public class OrderIntegrationTest {
         headers.set("Accept", "application/json");
         Order order=generateOrder();
         LocalDateTime date=LocalDateTime.now();
-        orderStatus.setStatusName("other");
-        Order newOrder=new Order(1,orderStatus,date);
+        Order newOrder=new Order(1,OrderStatus.ONGOING,date);
         HttpEntity request = new HttpEntity(newOrder,headers);
 
         ResponseEntity<Order> response= restTemplate.exchange(
@@ -192,7 +180,7 @@ public class OrderIntegrationTest {
 
         Assertions.assertEquals(HttpStatus.OK,response.getStatusCode());
         Assertions.assertNotNull(response.getBody());
-        Assertions.assertEquals(orderStatus.getStatusName(),response.getBody().getOrderStatus().getStatusName());
+        Assertions.assertEquals(OrderStatus.ONGOING,response.getBody().getOrderStatus());
     }
 
     @Test
@@ -217,7 +205,7 @@ public class OrderIntegrationTest {
         HttpHeaders headers = new HttpHeaders();
         headers.set("Accept", "application/json");
 
-        Order order=new Order(1,orderStatus,LocalDateTime.now());
+        Order order=new Order(1,OrderStatus.PENDING,LocalDateTime.now());
 
         HttpEntity entity = new HttpEntity(order,headers);
 

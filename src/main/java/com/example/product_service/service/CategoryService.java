@@ -7,6 +7,7 @@ import com.example.product_service.repository.CategoryRepository;
 import com.example.product_service.repository.ProductRepository;
 import jakarta.transaction.Transactional;
 import lombok.AllArgsConstructor;
+import org.apache.coyote.BadRequestException;
 import org.apache.kafka.common.errors.DuplicateResourceException;
 import org.springframework.stereotype.Service;
 
@@ -20,7 +21,8 @@ public class CategoryService {
 
     @Transactional
     public Category createCategory(Category category){
-        String validatedCategory=validateCategory(category.getName());
+        String validatedCategory=normalizeCategoryName(category.getName());
+        validateCategory(validatedCategory);
         category.setName(validatedCategory);
 
         return categoryRepository.save(category);
@@ -31,7 +33,7 @@ public class CategoryService {
         Category category=getCategoryById(id);
         if(productRepository.existsByCategory(category)){
             throw new ObjectCannotBeDeleted
-                    ("Product category with id "+id+" and name "+category.getName()+" is in use by at least one product and cannot be deleted");
+                    ("Product category with id %s and name %s is in use by at least one product and cannot be deleted".format(id.toString(),category.getName()));
         }
 
         categoryRepository.deleteById(id);
@@ -39,7 +41,8 @@ public class CategoryService {
 
     @Transactional
     public Category updateCategory(Category category, Long id){
-        String validatedCategory=validateCategory(category.getName());
+        String validatedCategory=normalizeCategoryName(category.getName());
+        validateCategory(validatedCategory);
         Category existingCategory = getCategoryById(id);
 
         existingCategory.setName(validatedCategory);
@@ -52,17 +55,22 @@ public class CategoryService {
     }
 
     public Category getCategoryById(Long id){
-        return categoryRepository.findById(id).orElseThrow(()-> new ObjectNotFoundException("A category with this id was not found"));
+        return categoryRepository.findById(id).orElseThrow(
+                ()-> new ObjectNotFoundException("A category with this id was not found"));
     }
 
-    private String validateCategory(String categoryName){
-        String validatedCategory=categoryName.toLowerCase().trim();
+    private String normalizeCategoryName(String categoryName){
+        if(categoryName==null || categoryName.isEmpty()){
+            throw new IllegalArgumentException("Category name cannot be null or empty");
+        }
+        return categoryName.toLowerCase().trim();
+    }
+    private void validateCategory(String categoryName){
         List<Category> categories=getAllCategories();
         for(Category category:categories){
-            if(category.getName().equals(validatedCategory)){
-                throw new DuplicateResourceException("A category with the name "+validatedCategory+" already exists");
+            if(category.getName().equals(categoryName)){
+                throw new DuplicateResourceException("A category with the name %s already exists".format(categoryName));
             }
         }
-        return validatedCategory;
     }
 }

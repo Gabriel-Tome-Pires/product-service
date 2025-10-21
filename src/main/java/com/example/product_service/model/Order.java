@@ -19,14 +19,14 @@ import java.util.List;
 @Table(name = "orders")
 public class Order {
     @Id
-    @GeneratedValue(strategy = GenerationType.AUTO)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Setter(AccessLevel.NONE)
     private Long id;
     @NotNull
     //@Column(name = "user_id")
     private long userId;
-    @ManyToOne
-    @JoinColumn(name = "status_id")
+    @NotNull
+    @Column(name = "order_status")
     private OrderStatus orderStatus;
     @NotNull
     @CreationTimestamp

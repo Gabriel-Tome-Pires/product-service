@@ -34,7 +34,7 @@ public class OrderItemService {
     }
 
     public OrderItem getOrderItemById(Long id) {
-        return orderItemRepository.findById(id).orElseThrow(() -> new ObjectNotFoundException("OrderItem with id " + id + " was not found"));
+        return orderItemRepository.findById(id).orElseThrow(() -> new ObjectNotFoundException("OrderItem with id %s was not found".format(id.toString())));
     }
 
     public List<OrderItem> getOrderItemsByProduct(Product product) {
@@ -42,7 +42,7 @@ public class OrderItemService {
     }
 
     public List<OrderItem> getOrderItemByOrder(Long id) {
-        Order order = orderRepository.findById(id).orElseThrow(() -> new ObjectNotFoundException("Order with id "+ id +" was not found"));
+        Order order = orderRepository.findById(id).orElseThrow(() -> new ObjectNotFoundException("Order with id %s was not found".format(id.toString())));
         return orderItemRepository.findByOrder(order);
     }
 
@@ -51,10 +51,10 @@ public class OrderItemService {
         Long productId=orderItem.getProduct().getId();
 
         orderRepository.findById(orderId).orElseThrow(
-                ()-> new ObjectNotFoundException("Order with id "+orderId+" was not found")
+                ()-> new ObjectNotFoundException("Order with id %s was not found".format(orderId.toString()))
         );
         productRepository.findById(productId).orElseThrow(
-                ()-> new ObjectNotFoundException("Product with id "+productId+" was not found")
+                ()-> new ObjectNotFoundException("Product with id %s was not found".format(productId.toString()))
         );
     }
 }

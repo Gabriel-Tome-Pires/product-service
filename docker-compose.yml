@@ -1,21 +1,22 @@
 services:
   product_service:
     build: .
+    container_name: product-services
     ports:
       - "8080:8080"
     networks:
       - e-commerce-API
     depends_on:
-      - postgres
+      - postgresproduct
       - kafka
-  postgres:
+  postgresproduct:
     image: postgres:15
     container_name: product_db
     restart: always
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: 1783
-      POSTGRES_DB: mydb
+      POSTGRES_DB: productdb
     networks:
       - e-commerce-API
     ports:

@@ -4,7 +4,6 @@ import com.example.product_service.exception.ObjectNotFoundException;
 import com.example.product_service.model.Order;
 import com.example.product_service.model.OrderStatus;
 import com.example.product_service.repository.OrderRepository;
-import com.example.product_service.repository.OrderStatusRepository;
 import jakarta.transaction.Transactional;
 import lombok.AllArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -18,24 +17,26 @@ import java.util.List;
     @AllArgsConstructor
     public class OrderService {
         private final OrderRepository orderRepository;
-        private final OrderStatusRepository orderStatusRepository;
+        private final KafkaService kafkaService;
 
         @Transactional
         public Order save(Order order){
             if(order.getCreatedAt() == null){
                 order.setCreatedAt(LocalDateTime.now());
             }
-            return orderRepository.save(order);
+            Order savedOrder=orderRepository.save(order);
+            kafkaService.sendMessageOrderCreated(savedOrder);
+            return savedOrder;
         }
 
         @Transactional
         public void delete(Long id){
             Order order=getById(id);
-            if(order.getOrderStatus().getStatusName().equals("PAID") ||
-                    order.getOrderStatus().getStatusName().equals("DELIVERED") ||
-                    order.getOrderStatus().getStatusName().equals("CANCELLED") ){
+            if(order.getOrderStatus().equals(OrderStatus.PAID) ||
+                    order.getOrderStatus().equals(OrderStatus.DELIVERED) ||
+                    order.getOrderStatus().equals(OrderStatus.CANCELED) ){
                 throw new ObjectCannotBeDeleted(
-                        "You cannot delete a order with the status: " + order.getOrderStatus().getStatusName());
+                        "You cannot delete a order with the status: %s".format(order.getOrderStatus().name()));
             }
             orderRepository.deleteById(id);
         }
@@ -44,18 +45,17 @@ import java.util.List;
         public Order update(Order order, Long id) {
             Order existingOrder=getById(id);
 
-            if (order.getOrderStatus() != null && order.getOrderStatus().getId() != null) {
-                OrderStatus newStatus = orderStatusRepository.findById(order.getOrderStatus().getId())
-                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "OrderStatus not found"));
-
-                existingOrder.setOrderStatus(newStatus);
+            if((existingOrder.getOrderStatus().equals(OrderStatus.DELIVERED) ||
+                    existingOrder.getOrderStatus().equals(OrderStatus.CANCELED) )){
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "You cannot update this order. Order Status: %s".format(existingOrder.getOrderStatus().name()));
             }
 
-            if((existingOrder.getOrderStatus().getStatusName().equals("PAID") &&  !order.getOrderStatus().getStatusName().equals("DELIVERED"))||
-                    existingOrder.getOrderStatus().getStatusName().equals("DELIVERED") ||
-                    existingOrder.getOrderStatus().getStatusName().equals("CANCELLED") ){
-                throw new ResponseStatusException(HttpStatus.CONFLICT,
-                        "You cannot update this order. Order Status: " + existingOrder.getOrderStatus().getStatusName());
+            if (order.getOrderStatus() != null) {
+                existingOrder.setOrderStatus(order.getOrderStatus());
+                if(existingOrder.getOrderStatus().equals(OrderStatus.PAID)){
+                    kafkaService.sendMessageOrderPaid(existingOrder);
+                }
             }
 
             if(order.getId()!=null){
@@ -67,7 +67,7 @@ import java.util.List;
 
         public Order getById(Long id){
             return orderRepository.findById(id).orElseThrow(
-                    ()-> new ObjectNotFoundException("Order with id "+ id +" was not found"));
+                    ()-> new ObjectNotFoundException("Order with id $s was not found".format(id.toString())));
         }
 
         public List<Order> getAll(){
@@ -90,9 +90,7 @@ import java.util.List;
             return orderRepository.findByCreatedAtAfter(date);
         }
 
-        public List<Order> getByStatus(Long orderStatusId){
-            OrderStatus orderStatus=orderStatusRepository.findById(orderStatusId).orElseThrow(
-                    ()-> new ObjectNotFoundException("Order Status with id "+orderStatusId+" was not found!"));
+        public List<Order> getByStatus(OrderStatus orderStatus){
             return orderRepository.findByOrderStatus(orderStatus);
         }
 

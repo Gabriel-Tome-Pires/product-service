@@ -1,5 +1,6 @@
 package com.example.product_service.exception;
 
+import org.apache.coyote.BadRequestException;
 import org.apache.kafka.common.errors.DuplicateResourceException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -51,6 +52,7 @@ public class GlobalExceptionHandler {
                 "message", ex.getMessage()
         ));
     }
+
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Object> handleIllegalArgumentException(Exception ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of(

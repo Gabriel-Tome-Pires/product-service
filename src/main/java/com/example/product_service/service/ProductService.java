@@ -46,7 +46,7 @@ public class ProductService {
 
     public Product getProductById(Long id){
         return productRepository.findById(id).orElseThrow(
-                ()-> new ObjectNotFoundException("Product with id "+ id +" was not found"));
+                ()-> new ObjectNotFoundException("Product with id %s was not found".format(id.toString())));
     }
 
     public List<Product> getAllProducts(){

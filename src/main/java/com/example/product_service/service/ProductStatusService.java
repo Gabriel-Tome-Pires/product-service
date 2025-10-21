@@ -7,6 +7,7 @@ import com.example.product_service.repository.ProductRepository;
 import com.example.product_service.repository.ProductStatusRepository;
 import jakarta.transaction.Transactional;
 import lombok.AllArgsConstructor;
+import org.apache.coyote.BadRequestException;
 import org.apache.kafka.common.errors.DuplicateResourceException;
 import org.springframework.stereotype.Service;
 
@@ -20,18 +21,20 @@ public class ProductStatusService {
 
     @Transactional
     public ProductStatus createProductStatus(ProductStatus productStatus) {
-        String validStatus=validateProductStatus(productStatus.getName());
-        productStatus.setName(validStatus);
+        String normalizedStatus=normalizeStatus(productStatus.getName());
+        validateProductStatus(normalizedStatus);
+        productStatus.setName(normalizedStatus);
 
         return productStatusRepository.save(productStatus);
     }
 
     @Transactional
     public ProductStatus updateProductStatus(ProductStatus productStatus, Long id) {
-        String validStatus=validateProductStatus(productStatus.getName());
+        String normalizedStatus=normalizeStatus(productStatus.getName());
+        validateProductStatus(normalizedStatus);
         ProductStatus existingProductStatus=getProductStatusById(id);
 
-        existingProductStatus.setName(validStatus);
+        existingProductStatus.setName(normalizedStatus);
 
         return productStatusRepository.save(existingProductStatus);
     }
@@ -41,7 +44,7 @@ public class ProductStatusService {
         ProductStatus status =getProductStatusById(id);
         if(productRepository.existsByStatus(status)) {
             throw new ObjectCannotBeDeleted
-                    ("Product status with id "+id+" and name "+status.getName()+" is used by at least one product and cannot be deleted");
+                    ("Product status with id %s and name %s is used by at least one product and cannot be deleted".format(id.toString(), status.getName()));
         }
         productStatusRepository.deleteById(id);
     }
@@ -51,19 +54,23 @@ public class ProductStatusService {
     }
 
     public ProductStatus getProductStatusById(Long id){
-        return productStatusRepository.findById(id).orElseThrow(() -> new ObjectNotFoundException("Product status with id "+id+" was not found"));
+        return productStatusRepository.findById(id).orElseThrow(() ->
+                new ObjectNotFoundException("Product status with id %s was not found".format(id.toString())));
     }
 
-    private String validateProductStatus(String status){
-        String validatedStatus=status.toLowerCase().trim();
+    private String normalizeStatus(String status){
+        if(status==null || status.isEmpty()){
+            throw new IllegalArgumentException("Status cannot be null or empty");
+        }
+        return status.toLowerCase().trim();
+    }
 
+    private void validateProductStatus(String status){
         List<ProductStatus> productStatuses=getAllProductStatuses();
         for(ProductStatus productStatus:productStatuses){
-            if(productStatus.getName().equals(validatedStatus)){
-                throw new DuplicateResourceException("Product status with the name "+status+" already exists");
+            if(productStatus.getName().equals(status)){
+                throw new DuplicateResourceException("Product status with the name %s already exists".format(status));
             }
         }
-
-        return validatedStatus;
     }
 }

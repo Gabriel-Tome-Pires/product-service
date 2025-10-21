@@ -23,7 +23,8 @@ public class ProductQuantityService {
 
         Product product = productRepository.findById(productQuantity.getProduct().getId())
                 .orElseThrow(() -> new ObjectNotFoundException(
-                        "Product with id " + productQuantity.getProduct().getId() + " was not found"));
+                        "Product with id %s was not found"
+                                .format(productQuantity.getProduct().getId().toString())));
 
         productQuantity.setProduct(product);
 
@@ -52,15 +53,15 @@ public class ProductQuantityService {
 
     public ProductQuantity getProductQuantityById(Long id){
         return productQuantityRepository.findById(id)
-                .orElseThrow(()-> new ObjectNotFoundException("Product Quantity with id "+id+" was Not Found"));
+                .orElseThrow(()-> new ObjectNotFoundException("Product Quantity with id %s was Not Found".format(id.toString())));
     }
 
     public ProductQuantity getProductQuantityByProduct(Product product){
         checkProductIsValid(product);
 
         return productQuantityRepository.findByProduct(product)
-                .orElseThrow(()-> new ObjectNotFoundException("Product Quantity for the product "+product.getName()+
-                                                              " with id "+product.getId()+" was Not Found"));
+                .orElseThrow(()-> new ObjectNotFoundException("Product Quantity for the product % with id %s was Not Found"
+                                                            .format(product.getName(), product.getId().toString())));
     }
 
     private void checkIsValid(ProductQuantity productQuantity){
@@ -73,7 +74,7 @@ public class ProductQuantityService {
     private void checkProductIsValid(Product product){
         Long id=product.getId();
         if(!productRepository.existsById(id)){
-            throw new ObjectNotFoundException("Product with id "+id+" was not found");
+            throw new ObjectNotFoundException("Product with id %s was not found".format(id.toString()));
         }
     }
 

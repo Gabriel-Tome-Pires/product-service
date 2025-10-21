@@ -31,8 +31,6 @@ public class OrderItemIntegrationTest {
     private CategoryRepository categoryRepository;
     @Autowired
     private ProductStatusRepository productStatusRepository;
-    @Autowired
-    private OrderStatusRepository orderStatusRepository;
 
     private static Order order;
     private static Product product;
@@ -41,15 +39,13 @@ public class OrderItemIntegrationTest {
     void setup(){
         ProductStatus productStatus = new ProductStatus("name");
         Category category = new Category("category");
-        OrderStatus orderStatus = new OrderStatus("orderStatus");
-        orderStatusRepository.save(orderStatus);
         categoryRepository.save(category);
         productStatusRepository.save(productStatus);
 
         product = new Product("Name","Description",15.0,
                 category, productStatus,
                 1,"aedskqwtyh");
-        order = new Order(1,orderStatus, LocalDateTime.now());
+        order = new Order(1,OrderStatus.PENDING, LocalDateTime.now());
 
         orderRepository.save(order);
         productRepository.save(product);

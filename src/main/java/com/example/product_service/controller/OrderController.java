@@ -1,7 +1,7 @@
 package com.example.product_service.controller;
 
 import com.example.product_service.model.Order;
-import com.example.product_service.service.KafkaService;
+import com.example.product_service.model.OrderStatus;
 import com.example.product_service.service.OrderService;
 import lombok.AllArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -16,22 +16,17 @@ import java.util.List;
 @RequestMapping("/order")
 public class OrderController {
     private final OrderService orderService;
-    private final KafkaService kafkaService;
 
     @PostMapping
     public ResponseEntity<Order> createOrder(@RequestBody Order order) {
         Order newOrder= orderService.save(order);
-        kafkaService.sendMessageOrderCreated(newOrder);
+
         return ResponseEntity.status(HttpStatus.CREATED).body(newOrder);
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<Order> updateOrder(@PathVariable Long id, @RequestBody Order order) {
         Order updatedOrder=orderService.update(order, id);
-
-        if(updatedOrder.getOrderStatus().getStatusName().equals("paid")){
-            kafkaService.sendMessageOrderPaid(updatedOrder);
-        }
 
         return ResponseEntity.status(HttpStatus.OK).body(updatedOrder);
     }
@@ -61,8 +56,8 @@ public class OrderController {
     }
 
     @GetMapping("/status/{statusId}")
-    public ResponseEntity<List<Order>> getAllOrdersByStatusId(@PathVariable Long statusId) {
-        List<Order> orders=orderService.getByStatus(statusId);
+    public ResponseEntity<List<Order>> getAllOrdersByStatusId(@PathVariable OrderStatus status) {
+        List<Order> orders=orderService.getByStatus(status);
         return ResponseEntity.status(HttpStatus.OK).body(orders);
     }
 
